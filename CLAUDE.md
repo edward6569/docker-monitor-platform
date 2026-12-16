@@ -116,5 +116,4 @@ docker-compose.yml
 ## 待确认事项（需用户拍板）
 
 - [ ] 主机 1 的 WSL2 Ubuntu 已装到 `D:\wsl\Ubuntu`（12/16），还需用户运行 `wsl -d Ubuntu` 设置 Linux 用户名密码。
-- [ ] C 盘旧 Docker 数据备份 `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx.old-c`（5.67 GB）待用户确认后删除。
 - [ ] 正式演示/答辩部署前，在 `.env` 改掉默认密码和 `JWT_SECRET`、`AGENT_TOKEN`。
