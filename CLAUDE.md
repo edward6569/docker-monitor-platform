@@ -75,7 +75,7 @@ docker-compose.yml
 |---|---|---|
 | 12/16 | git/目录/README/CLAUDE.md；sim-host 镜像及两项验证；FastAPI、Vue 骨架可启动 | ✅ 完成（两项验证通过，5 个服务全栈联调通过） |
 | 12/17 | Agent WebSocket 上报 + 后端接入入库 + 在线/离线判定 | ✅ 12/16 下午提前完成并验证 |
-| 12/18 | JWT 登录、管理员/只读角色、审计日志 | |
+| 12/18 | JWT 登录、管理员/只读角色、审计日志（+ 用户管理页） | ✅ 12/16 提前完成并验证（verify-auth.py 35/35） |
 | 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | |
 | 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | |
 | 12/22 | 告警规则与告警记录 | |
@@ -97,7 +97,17 @@ docker-compose.yml
 - 内存扣除 `inactive_file`，与 docker stats 一致。
 - 指标上报间隔 5 秒。
 - 只用 compose 里的 MySQL（宿主端口 3307），不使用本机已有的 MySQL84 服务（占 3306，不要动它）。
+- 初始账号：用户表为空时自动创建 admin（管理员）、viewer（只读），密码取 `ADMIN_PASSWORD` / `VIEWER_PASSWORD`。
+- 增加"用户管理"页（仅管理员）：增删用户、改角色、启用/禁用、重置密码。
+- 审计范围：登录（成功/失败）+ 所有写操作；查询类接口不记录。审计操作类型命名为 `对象.动作`，如 `user.create`、后续 `container.restart`、`alert_rule.update`。
+
+## 权限约定
+
+- 所有 `/api/*`（除登录、健康检查）需登录；写操作接口一律加 `require_admin`。
+- 新增写操作接口时必须调用 `write_audit`，并在前端 `utils/format.js` 的 `ACTION_LABELS` 加中文名。
+- 回归验证：`python scripts/verify-auth.py`、`./scripts/verify-sim-host.ps1`。
 
 ## 待确认事项（需用户拍板）
 
+- [ ] 只读用户能否查看审计日志页？当前实现：可以（"只读"= 可看所有页面，不能做任何操作）；用户管理页仅管理员。
 - [ ] 镜像拉取是否需要国内镜像加速（Dockerfile 预留了 `APK_MIRROR`、`PIP_INDEX_URL` 构建参数）。12/16 实测直连 Docker Hub 可用，但偶发 EOF。
