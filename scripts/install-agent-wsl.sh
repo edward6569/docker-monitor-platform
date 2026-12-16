@@ -47,19 +47,20 @@ usermod -aG docker "$AGENT_USER"
 log "Docker $(docker version --format '{{.Server.Version}}') 已就绪，加速站：$REGISTRY_MIRRORS"
 
 # ---------- 3. 测试容器（与模拟主机一致：nginx、redis） ----------
+# 镜像获取与模拟主机共用 sim-host/ensure-image.sh：仓库 images/ 下的离线包优先，其次限时拉取并重试
 start_container() {
-    local name="$1" image="$2" n
+    local name="$1" image="$2"
     if docker inspect "$name" >/dev/null 2>&1 && docker start "$name" >/dev/null; then
         log "测试容器 $name 已存在，已启动"; return 0
     fi
-    for n in 1 2 3 4 5; do
-        docker rm -f "$name" >/dev/null 2>&1 || true
-        if docker run -d --name "$name" --restart unless-stopped "$image" >/dev/null; then
-            log "测试容器 $name ($image) 已启动"; return 0
-        fi
-        log "第 $n 次启动 $name 失败，10 秒后重试"; sleep 10
-    done
-    log "测试容器 $name 启动失败，已放弃"; return 1
+    if ! IMAGE_BUNDLE_DIR="$REPO_DIR/images" sh "$REPO_DIR/sim-host/ensure-image.sh" "$image"; then
+        log "测试容器 $name 启动失败：镜像 $image 不可用"; return 1
+    fi
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if docker run -d --name "$name" --restart unless-stopped "$image" >/dev/null; then
+        log "测试容器 $name ($image) 已启动"; return 0
+    fi
+    log "测试容器 $name 启动失败"; return 1
 }
 start_container nginx nginx:alpine || true
 start_container redis redis:alpine || true

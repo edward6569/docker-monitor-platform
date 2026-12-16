@@ -18,3 +18,7 @@ dist/
 # IDE
 .vscode/
 .idea/
+
+# 测试镜像离线包（体积大，由 scripts/save-images.ps1 生成）
+images/*
+!images/README.md

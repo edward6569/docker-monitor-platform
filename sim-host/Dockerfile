@@ -18,8 +18,10 @@ RUN python3 -m venv /opt/agent-venv \
 
 COPY agent/ /opt/agent/
 COPY sim-host/entrypoint.sh /usr/local/bin/sim-entrypoint.sh
+COPY sim-host/ensure-image.sh /usr/local/bin/ensure-image
 # 兜底：去掉 Windows 换行符，防止脚本在 Linux 下无法执行
-RUN sed -i 's/\r$//' /usr/local/bin/sim-entrypoint.sh && chmod +x /usr/local/bin/sim-entrypoint.sh
+RUN sed -i 's/\r$//' /usr/local/bin/sim-entrypoint.sh /usr/local/bin/ensure-image \
+ && chmod +x /usr/local/bin/sim-entrypoint.sh /usr/local/bin/ensure-image
 
 # TZ 让日志显示北京时间（需要 tzdata）；指标时间戳本身是 Unix 时间，不受时区影响
 ENV TZ=Asia/Shanghai \

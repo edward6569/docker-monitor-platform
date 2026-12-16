@@ -73,7 +73,8 @@ services:
       SERVER_URL: ws://backend:8000/ws/agent
       AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
     volumes:
-      - host2-docker:/var/lib/docker   # 内层 Docker 的镜像和容器数据
+      - host2-docker:/var/lib/docker
+      - ./images:/images                # 测试镜像离线包（scripts/save-images.ps1 生成），有则优先加载   # 内层 Docker 的镜像和容器数据
 
   host-3:
     <<: *sim-host
@@ -87,6 +88,7 @@ services:
       AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
     volumes:
       - host3-docker:/var/lib/docker
+      - ./images:/images                # 测试镜像离线包（scripts/save-images.ps1 生成），有则优先加载
 
 volumes:
   mysql-data:

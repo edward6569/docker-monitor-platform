@@ -34,7 +34,7 @@ until timeout 5 docker info >/dev/null 2>&1; do
 done
 echo "[sim-host] dockerd 已就绪"
 
-# 启动测试容器：存在则 start，不存在则 run（镜像缓存在 /var/lib/docker 卷里，重启不必重拉）
+# 启动测试容器：存在则 start，不存在则先备好镜像再 run（镜像缓存在 /var/lib/docker 卷里，重启不必重拉）
 # 注意：函数以 "start_container ... || echo" 形式调用时 set -e 在函数内失效，
 # 所以每一步都必须显式判断返回值，否则失败也会打印"已启动"（12/16 踩坑）
 start_container() {
@@ -43,19 +43,17 @@ start_container() {
         echo "[sim-host] 测试容器 $name 已存在，已启动"
         return 0
     fi
-    # 拉取镜像可能因网络抖动失败（如 registry 返回 EOF），最多重试 5 次
-    n=1
-    while [ "$n" -le 5 ]; do
-        docker rm -f "$name" >/dev/null 2>&1 || true
-        if docker run -d --name "$name" --restart unless-stopped "$image" >/dev/null; then
-            echo "[sim-host] 测试容器 $name ($image) 已启动"
-            return 0
-        fi
-        echo "[sim-host] 第 $n 次启动 $name 失败，10 秒后重试"
-        n=$((n + 1))
-        sleep 10
-    done
-    echo "[sim-host] 测试容器 $name 启动失败，已放弃"
+    # 镜像获取：离线包优先，其次限时拉取并重试（见 ensure-image.sh）
+    if ! ensure-image "$image"; then
+        echo "[sim-host] 测试容器 $name 启动失败：镜像 $image 不可用"
+        return 1
+    fi
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if docker run -d --name "$name" --restart unless-stopped "$image" >/dev/null; then
+        echo "[sim-host] 测试容器 $name ($image) 已启动"
+        return 0
+    fi
+    echo "[sim-host] 测试容器 $name 启动失败"
     return 1
 }
 # 拉取失败（如网络问题）不应让整台模拟主机退出，Agent 仍要运行
