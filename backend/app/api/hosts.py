@@ -1,15 +1,16 @@
-"""主机相关 REST 接口（12/18 加入 JWT 鉴权）。"""
+"""主机相关 REST 接口：登录用户（管理员、只读）均可查看。"""
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.core.timeutil import iso, utcnow
 from app.db.session import get_db
 from app.models import Host, Metric
 
-router = APIRouter(prefix="/api/hosts", tags=["主机"])
+router = APIRouter(prefix="/api/hosts", tags=["主机"], dependencies=[Depends(get_current_user)])
 
 
 def _metric_dict(m: Metric | None) -> dict | None:

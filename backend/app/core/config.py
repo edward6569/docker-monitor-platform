@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     database_url: str = "mysql+pymysql://monitor:monitor123456@127.0.0.1:3307/monitor?charset=utf8mb4"
     jwt_secret: str = "change-me-to-a-long-random-string"
     jwt_expire_minutes: int = 60 * 8
+    # 首次启动（用户表为空）时创建的两个初始账号的密码
+    admin_password: str = "admin123456"
+    viewer_password: str = "viewer123456"
     agent_token: str = "change-me-agent-token"
     # 主机超过该秒数未上报即判定离线
     offline_after_seconds: int = 30

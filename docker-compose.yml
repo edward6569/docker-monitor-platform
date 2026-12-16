@@ -37,6 +37,8 @@ services:
       DATABASE_URL: mysql+pymysql://monitor:${MYSQL_PASSWORD:-monitor123456}@mysql:3306/monitor?charset=utf8mb4
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
       AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123456}     # 仅首次启动（用户表为空）时生效
+      VIEWER_PASSWORD: ${VIEWER_PASSWORD:-viewer123456}
       TZ: Asia/Shanghai
     depends_on:
       mysql:

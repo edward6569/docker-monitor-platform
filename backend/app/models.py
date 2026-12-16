@@ -24,6 +24,34 @@ class Host(Base):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
 
 
+class User(Base):
+    """平台用户。角色：admin 管理员（可操作）、viewer 只读（只能查看）。"""
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(32), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(100), comment="bcrypt 哈希，不存明文")
+    role: Mapped[str] = mapped_column(String(16), default="viewer")
+    is_active: Mapped[bool] = mapped_column(default=True, comment="禁用后不能登录，已签发的令牌也立即失效")
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class AuditLog(Base):
+    """审计日志：记录登录和所有写操作，只增不改。"""
+    __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_ts", "ts"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    ts: Mapped[datetime] = mapped_column(default=utcnow)
+    # 记录用户名快照：用户被删除后日志仍可读
+    username: Mapped[str] = mapped_column(String(32), comment="操作人；登录失败时为尝试的用户名")
+    action: Mapped[str] = mapped_column(String(32), comment="操作类型，如 login、user.create")
+    target: Mapped[str | None] = mapped_column(String(128), comment="操作对象")
+    detail: Mapped[str | None] = mapped_column(String(512))
+    success: Mapped[bool] = mapped_column(default=True)
+    ip: Mapped[str | None] = mapped_column(String(64))
+
+
 class Metric(Base):
     """主机指标时序数据：每台主机每 5 秒一条。"""
     __tablename__ = "metrics"
