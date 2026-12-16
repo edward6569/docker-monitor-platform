@@ -1,0 +1,81 @@
+name: dmon
+
+# 两台模拟主机的公共配置
+x-sim-host: &sim-host
+  build:
+    context: .
+    dockerfile: sim-host/Dockerfile
+  image: dmon/sim-host:latest
+  privileged: true          # dind 必须特权模式
+  init: true                # 用 docker-init 做 PID 1，回收僵尸进程
+  cpus: 1                   # 限制 1 核 → cgroup cpu.max = "100000 100000"
+  mem_limit: 512m           # 限制 512m → cgroup memory.max = 536870912
+  restart: unless-stopped
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: monitor
+      MYSQL_USER: monitor
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-monitor123456}
+      TZ: Asia/Shanghai
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    ports:
+      - "3307:3306"         # 方便本地直接运行后端调试；宿主机 3306 已被本机 MySQL84 服务占用，改用 3307
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root123456}"]
+      interval: 5s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: mysql+pymysql://monitor:${MYSQL_PASSWORD:-monitor123456}@mysql:3306/monitor?charset=utf8mb4
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
+      AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
+      TZ: Asia/Shanghai
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8000:8000"         # WSL2 里的主机 1 Agent 通过它接入
+
+  web:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  host-2:
+    <<: *sim-host
+    hostname: host-2
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+      AGENT_MODE: cgroup
+      HOST_NAME: host-2
+      SERVER_URL: ws://backend:8000/ws/agent
+      AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
+    volumes:
+      - host2-docker:/var/lib/docker   # 内层 Docker 的镜像和容器数据
+
+  host-3:
+    <<: *sim-host
+    hostname: host-3
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+      AGENT_MODE: cgroup
+      HOST_NAME: host-3
+      SERVER_URL: ws://backend:8000/ws/agent
+      AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
+    volumes:
+      - host3-docker:/var/lib/docker
+
+volumes:
+  mysql-data:
+  host2-docker:
+  host3-docker:
