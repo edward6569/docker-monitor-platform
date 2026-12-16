@@ -19,6 +19,8 @@
 - 主机 1：在 WSL2 Ubuntu 里直接运行的 **host 模式** Agent
 - 主机 2、3：docker-compose 中的 sim-host 模拟主机（**cgroup 模式** Agent）
 - 注意：Windows 上编辑的 `*.sh` 必须是 LF 换行（已在 `.gitattributes` 中强制）
+- **WSL 相关数据全部放在 `D:\wsl`**（C 盘空间不足）：Ubuntu 在 `D:\wsl\Ubuntu`（默认发行版），
+  Docker Desktop 数据在 `D:\wsl\docker`（settings-store.json 的 `CustomWslDistroDir`）。以后新增发行版用 `wsl --install --location D:\wsl\<名称>`
 
 ## 目录结构
 
@@ -113,5 +115,6 @@ docker-compose.yml
 
 ## 待确认事项（需用户拍板）
 
-- [ ] 主机 1 的 WSL2 Ubuntu：用户稍后自行安装（需设置 Linux 用户名密码），装好后再做 host 模式 Agent。
+- [ ] 主机 1 的 WSL2 Ubuntu 已装到 `D:\wsl\Ubuntu`（12/16），还需用户运行 `wsl -d Ubuntu` 设置 Linux 用户名密码。
+- [ ] C 盘旧 Docker 数据备份 `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx.old-c`（5.67 GB）待用户确认后删除。
 - [ ] 正式演示/答辩部署前，在 `.env` 改掉默认密码和 `JWT_SECRET`、`AGENT_TOKEN`。
