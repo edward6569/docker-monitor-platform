@@ -5,6 +5,9 @@ x-sim-host: &sim-host
   build:
     context: .
     dockerfile: sim-host/Dockerfile
+    args:
+      APK_MIRROR: ${APK_MIRROR:-https://mirrors.aliyun.com}
+      PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
   image: dmon/sim-host:latest
   privileged: true          # dind 必须特权模式
   init: true                # 用 docker-init 做 PID 1，回收僵尸进程
@@ -32,7 +35,10 @@ services:
       retries: 20
 
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
     environment:
       DATABASE_URL: mysql+pymysql://monitor:${MYSQL_PASSWORD:-monitor123456}@mysql:3306/monitor?charset=utf8mb4
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
@@ -47,7 +53,10 @@ services:
       - "8000:8000"         # WSL2 里的主机 1 Agent 通过它接入
 
   web:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
     ports:
       - "8080:80"
     depends_on:
@@ -60,6 +69,7 @@ services:
       DOCKER_TLS_CERTDIR: ""
       AGENT_MODE: cgroup
       HOST_NAME: host-2
+      REGISTRY_MIRRORS: ${REGISTRY_MIRRORS:-https://dockerproxy.net https://docker.1ms.run https://docker.m.daocloud.io}
       SERVER_URL: ws://backend:8000/ws/agent
       AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
     volumes:
@@ -72,6 +82,7 @@ services:
       DOCKER_TLS_CERTDIR: ""
       AGENT_MODE: cgroup
       HOST_NAME: host-3
+      REGISTRY_MIRRORS: ${REGISTRY_MIRRORS:-https://dockerproxy.net https://docker.1ms.run https://docker.m.daocloud.io}
       SERVER_URL: ws://backend:8000/ws/agent
       AGENT_TOKEN: ${AGENT_TOKEN:-change-me-agent-token}
     volumes:

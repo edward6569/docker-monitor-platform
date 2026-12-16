@@ -1,6 +1,7 @@
 FROM python:3.12-slim
 
-ARG PIP_INDEX_URL=https://pypi.org/simple
+# 默认国内 pip 源（官方源：https://pypi.org/simple）
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
 WORKDIR /app
 
 COPY requirements.txt .

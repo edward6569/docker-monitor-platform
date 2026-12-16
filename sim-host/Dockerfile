@@ -2,9 +2,9 @@
 # 构建上下文为仓库根目录（需要复制 agent/ 代码）
 FROM docker:27-dind
 
-# 可选镜像加速，例如 --build-arg APK_MIRROR=https://mirrors.aliyun.com
-ARG APK_MIRROR=
-ARG PIP_INDEX_URL=https://pypi.org/simple
+# 软件源默认用国内镜像（12/16 确认）；想用官方源时构建参数传空 APK_MIRROR 和 https://pypi.org/simple
+ARG APK_MIRROR=https://mirrors.aliyun.com
+ARG PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
 
 RUN if [ -n "$APK_MIRROR" ]; then \
         sed -i "s#https\?://dl-cdn.alpinelinux.org#${APK_MIRROR}#g" /etc/apk/repositories; \
@@ -26,6 +26,7 @@ ENV TZ=Asia/Shanghai \
     AGENT_MODE=cgroup \
     PYTHONPATH=/opt/agent \
     PYTHONUNBUFFERED=1 \
-    DOCKER_TLS_CERTDIR=""
+    DOCKER_TLS_CERTDIR="" \
+    REGISTRY_MIRRORS="https://dockerproxy.net https://docker.1ms.run https://docker.m.daocloud.io"
 
 ENTRYPOINT ["/usr/local/bin/sim-entrypoint.sh"]

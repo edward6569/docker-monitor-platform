@@ -10,7 +10,15 @@ set -e
 # 旧的 containerd.pid 若恰好与本次某个进程 PID 相同，dockerd 会误以为 containerd 仍在运行而一直等待
 rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
 
-dockerd-entrypoint.sh dockerd >/var/log/dockerd.log 2>&1 &
+# 内层 dockerd 拉镜像走国内加速（REGISTRY_MIRRORS 空格分隔，可多个）；
+# 加速站全部失败时 dockerd 会自动回退到 Docker Hub 官方
+mirror_args=""
+for m in $REGISTRY_MIRRORS; do
+    mirror_args="$mirror_args --registry-mirror=$m"
+done
+echo "[sim-host] 镜像加速：${REGISTRY_MIRRORS:-无}"
+# shellcheck disable=SC2086  # 需要按空格拆分成多个参数
+dockerd-entrypoint.sh dockerd $mirror_args >/var/log/dockerd.log 2>&1 &
 
 echo "[sim-host] 等待 dockerd 就绪..."
 i=0

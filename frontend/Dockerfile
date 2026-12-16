@@ -1,6 +1,7 @@
 # 第一阶段：构建前端静态文件
 FROM node:20-alpine AS build
-ARG NPM_REGISTRY=https://registry.npmjs.org
+# 默认国内 npm 源（官方源：https://registry.npmjs.org）
+ARG NPM_REGISTRY=https://registry.npmmirror.com
 WORKDIR /app
 COPY package*.json ./
 RUN npm install --registry "$NPM_REGISTRY"
