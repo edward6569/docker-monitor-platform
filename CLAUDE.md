@@ -74,7 +74,15 @@ docker-compose.yml
 | 日期 | 任务 | 状态 |
 |---|---|---|
 | 12/16 | git/目录/README/CLAUDE.md；sim-host 镜像及两项验证；FastAPI、Vue 骨架可启动 | ✅ 完成（两项验证通过，5 个服务全栈联调通过） |
-| 12/17~ | 待与用户商定 | |
+| 12/17 | Agent WebSocket 上报 + 后端接入入库 + 在线/离线判定 | ✅ 12/16 下午提前完成并验证 |
+| 12/18 | JWT 登录、管理员/只读角色、审计日志 | |
+| 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | |
+| 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | |
+| 12/22 | 告警规则与告警记录 | |
+| 12/23 | 定时清理 7 天前数据；主机 1（WSL2 Ubuntu host 模式 Agent） | |
+| 12/24–25 | 联调测试 | |
+| 12/26–29 | 论文 | |
+| 12/30 | 提交 | |
 
 ## 关键技术口径（已实现）
 
@@ -83,10 +91,13 @@ docker-compose.yml
 - **cgroup 内存使用量** = `memory.current` − `memory.stat.inactive_file`（与 `docker stats` 口径一致）；
   上限取 `memory.max`，为 `max` 时取 /proc/meminfo 的 MemTotal。
 
+## 已确认决定（12/16）
+
+- CPU 使用率按"占自身配额百分比"（1 核跑满 = 100%）。
+- 内存扣除 `inactive_file`，与 docker stats 一致。
+- 指标上报间隔 5 秒。
+- 只用 compose 里的 MySQL（宿主端口 3307），不使用本机已有的 MySQL84 服务（占 3306，不要动它）。
+
 ## 待确认事项（需用户拍板）
 
-- [ ] CPU 使用率口径：按"占配额百分比"（1 核跑满 = 100%）还是"占宿主机总 CPU 百分比"？当前实现为前者。
-- [ ] 内存口径是否扣除 `inactive_file`（当前扣除，与 docker stats 一致）。
-- [ ] 指标上报间隔（当前默认 5 秒，`REPORT_INTERVAL` 可调）。
-- [ ] 本机已有 MySQL 8.4 服务（MySQL84，占 3306）。当前方案：compose 的 MySQL 映射到宿主 3307，系统只用 compose 里的 MySQL。是否改用本机 MySQL？
 - [ ] 镜像拉取是否需要国内镜像加速（Dockerfile 预留了 `APK_MIRROR`、`PIP_INDEX_URL` 构建参数）。12/16 实测直连 Docker Hub 可用，但偶发 EOF。
