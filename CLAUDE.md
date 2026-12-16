@@ -102,6 +102,8 @@ docker-compose.yml
 - 初始账号：用户表为空时自动创建 admin（管理员）、viewer（只读），密码取 `ADMIN_PASSWORD` / `VIEWER_PASSWORD`。
 - 增加"用户管理"页（仅管理员）：增删用户、改角色、启用/禁用、重置密码。
 - 审计范围：登录（成功/失败）+ 所有写操作；查询类接口不记录。审计操作类型命名为 `对象.动作`，如 `user.create`、后续 `container.restart`、`alert_rule.update`。
+- 测试镜像（nginx、redis）获取统一走 `sim-host/ensure-image.sh`：仓库 `images/` 离线包优先（`.\scripts\save-images.ps1` 生成，不进 git），
+  其次限时拉取（默认 120 秒 × 3 次）。新机器或清空数据卷后，先运行 save-images 再启动可省去联网拉取。
 - 主机 1 **不常驻**（用户 12/16 决定，内存占用影响日常使用）：用 `.\scripts\host1.ps1 start|stop|status` 按需启停；演示/联调前先 start。
 - 主机 1 用 Ubuntu 内独立安装的 Docker Engine（docker.io），不打开 Docker Desktop 的 WSL 集成，避免主机 1 看到平台自身容器。
 - 只读用户可查看所有页面（含审计日志），不能做任何操作；用户管理页仅管理员。
@@ -114,6 +116,7 @@ docker-compose.yml
 - 所有 `/api/*`（除登录、健康检查）需登录；写操作接口一律加 `require_admin`。
 - 新增写操作接口时必须调用 `write_audit`，并在前端 `utils/format.js` 的 `ACTION_LABELS` 加中文名。
 - 回归验证：`python scripts/verify-auth.py`、`./scripts/verify-sim-host.ps1`。
+- 压测：Ubuntu 26.04 的 stress-ng 须加 `--cpu-method int64`（默认方法用 AVX-512，本机 CPU 不支持会 SIGILL）。
 
 ## 待确认事项（需用户拍板）
 
