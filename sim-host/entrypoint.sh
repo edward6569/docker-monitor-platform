@@ -6,11 +6,16 @@
 #   4. 前台运行 Agent，作为容器主进程
 set -e
 
+# 清理上次运行残留的 pid 文件（12/16 踩坑）：docker stop/start 会保留容器可写层，
+# 旧的 containerd.pid 若恰好与本次某个进程 PID 相同，dockerd 会误以为 containerd 仍在运行而一直等待
+rm -f /var/run/docker.pid /var/run/docker/containerd/containerd.pid
+
 dockerd-entrypoint.sh dockerd >/var/log/dockerd.log 2>&1 &
 
 echo "[sim-host] 等待 dockerd 就绪..."
 i=0
-until docker info >/dev/null 2>&1; do
+# docker info 在 dockerd 卡住时会一直阻塞，必须加超时，否则下面的 60 秒超时判断永远走不到
+until timeout 5 docker info >/dev/null 2>&1; do
     i=$((i + 1))
     if [ "$i" -gt 60 ]; then
         echo "[sim-host] dockerd 60 秒内未就绪，日志如下："
