@@ -81,7 +81,7 @@ docker-compose.yml
 | 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | |
 | 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | |
 | 12/22 | 告警规则与告警记录 | |
-| 12/23 | 定时清理 7 天前数据；主机 1（WSL2 Ubuntu host 模式 Agent） | 主机 1 ✅ 12/16 提前接入（`scripts/install-agent-wsl.sh`）；WSL 保活方案待定 |
+| 12/23 | 定时清理 7 天前数据；主机 1（WSL2 Ubuntu host 模式 Agent） | 主机 1 ✅ 12/16 提前接入（`scripts/install-agent-wsl.sh`），按需启停 |
 | 12/24–25 | 联调测试 | |
 | 12/26–29 | 论文 | |
 | 12/30 | 提交 | |
@@ -102,6 +102,7 @@ docker-compose.yml
 - 初始账号：用户表为空时自动创建 admin（管理员）、viewer（只读），密码取 `ADMIN_PASSWORD` / `VIEWER_PASSWORD`。
 - 增加"用户管理"页（仅管理员）：增删用户、改角色、启用/禁用、重置密码。
 - 审计范围：登录（成功/失败）+ 所有写操作；查询类接口不记录。审计操作类型命名为 `对象.动作`，如 `user.create`、后续 `container.restart`、`alert_rule.update`。
+- 主机 1 **不常驻**（用户 12/16 决定，内存占用影响日常使用）：用 `.\scripts\host1.ps1 start|stop|status` 按需启停；演示/联调前先 start。
 - 主机 1 用 Ubuntu 内独立安装的 Docker Engine（docker.io），不打开 Docker Desktop 的 WSL 集成，避免主机 1 看到平台自身容器。
 - 只读用户可查看所有页面（含审计日志），不能做任何操作；用户管理页仅管理员。
 - 构建与拉镜像默认走国内源：apk/pip 用阿里云、npm 用 npmmirror；模拟主机内层 Docker 用
@@ -116,5 +117,4 @@ docker-compose.yml
 
 ## 待确认事项（需用户拍板）
 
-- [ ] 主机 1 保活：没有 wsl 进程时 Ubuntu 会自动停止，Agent 随之离线；需定方案（登录时计划任务常驻 `wsl --exec sleep infinity` / `.wslconfig` 关闭空闲超时）。
 - [ ] 正式演示/答辩部署前，在 `.env` 改掉默认密码和 `JWT_SECRET`、`AGENT_TOKEN`。
