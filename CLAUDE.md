@@ -1,0 +1,92 @@
+# CLAUDE.md
+
+毕业设计：**基于 Docker 的分布式服务器监控与运维管理平台**。
+截止 **2026-12-30**：需交付可运行系统 + 论文。起始日 2026-12-16，每天全职投入。
+
+---
+
+## 协作约定（必须遵守）
+
+1. **每完成一步，先运行验证，再汇报结果**；未验证的内容要明确说明"未验证"及原因。
+2. **代码注释一律使用中文**。
+3. **每天结束时更新 `docs/开发日志.md`**：当天做了什么、踩了什么坑、怎么解决的（论文素材）。
+4. **不确定的地方先问用户，不要自己假设**。已做出但待确认的决定记录在本文件末尾「待确认事项」。
+5. 提交信息用中文，按功能小步提交。
+
+## 运行环境
+
+- Windows 11 + Docker Desktop（WSL2 后端，cgroup v2）+ WSL2 Ubuntu
+- 主机 1：在 WSL2 Ubuntu 里直接运行的 **host 模式** Agent
+- 主机 2、3：docker-compose 中的 sim-host 模拟主机（**cgroup 模式** Agent）
+- 注意：Windows 上编辑的 `*.sh` 必须是 LF 换行（已在 `.gitattributes` 中强制）
+
+## 目录结构
+
+```
+agent/        Python 采集程序（部署到每台被监控主机）
+backend/      FastAPI + SQLAlchemy + MySQL 8 + APScheduler
+frontend/     Vue 3 + Vite + Element Plus + ECharts + Pinia
+sim-host/     模拟主机镜像（docker:27-dind + Agent + stress-ng）
+scripts/      验证/运维脚本
+docs/         开发日志、论文素材
+docker-compose.yml
+```
+
+---
+
+## 需求
+
+### 1. agent/ —— 采集程序
+
+- 两种模式，环境变量 `AGENT_MODE` 切换：
+  - `host`：用 psutil 读 /proc
+  - `cgroup`：读 `/sys/fs/cgroup` 下的 `cpu.stat`、`cpu.max`、`memory.current`、`memory.max`、`memory.stat`
+- 用 Docker SDK 获取容器列表、状态和资源占用
+- **主动**用 WebSocket 连接服务端（`SERVER_URL`、`AGENT_TOKEN`），定时上报指标，**断线自动重连**
+- 接收服务端下发指令：**只允许** 启动 / 停止 / 重启容器、获取日志；**不执行任意命令**；执行结果回传服务端
+
+### 2. backend/ —— 服务端
+
+- Agent WebSocket 接入并校验令牌；指标入库；判断主机在线/离线
+- REST 接口；通过 WebSocket 向浏览器实时推送最新指标
+- JWT 登录，角色：**管理员**、**只读**；操作写入**审计日志**
+- 告警规则（指标、阈值、持续时长）与告警记录
+- 定时清理 **7 天前** 的数据（APScheduler）
+
+### 3. frontend/ —— 前端
+
+页面：登录、主机总览（卡片）、主机详情（实时 + 历史曲线）、容器管理（启停、看日志）、告警、审计日志
+
+### 4. sim-host/ —— 模拟主机镜像
+
+- 基于 `docker:27-dind`，内置 Agent（cgroup 模式）和 stress-ng
+- 启动时自动拉起 `nginx`、`redis` 两个测试容器
+
+### 5. docker-compose.yml
+
+- 服务：`mysql`、`backend`、`web`（Nginx 托管前端，转发 `/api` 和 `/ws`）、`host-2`、`host-3`
+- 模拟主机：`privileged`，限制 **1 核、512m**，`DOCKER_TLS_CERTDIR=""`
+
+---
+
+## 进度计划
+
+| 日期 | 任务 | 状态 |
+|---|---|---|
+| 12/16 | git/目录/README/CLAUDE.md；sim-host 镜像及两项验证；FastAPI、Vue 骨架可启动 | ✅ 完成（两项验证通过，5 个服务全栈联调通过） |
+| 12/17~ | 待与用户商定 | |
+
+## 关键技术口径（已实现）
+
+- **cgroup CPU 使用率** = Δ`cpu.stat.usage_usec` / Δ墙钟时间(μs) / 限额核数 × 100%；
+  限额核数 = `cpu.max` 的 quota/period，`max` 时取可见 CPU 数。即"占自身配额的百分比"。
+- **cgroup 内存使用量** = `memory.current` − `memory.stat.inactive_file`（与 `docker stats` 口径一致）；
+  上限取 `memory.max`，为 `max` 时取 /proc/meminfo 的 MemTotal。
+
+## 待确认事项（需用户拍板）
+
+- [ ] CPU 使用率口径：按"占配额百分比"（1 核跑满 = 100%）还是"占宿主机总 CPU 百分比"？当前实现为前者。
+- [ ] 内存口径是否扣除 `inactive_file`（当前扣除，与 docker stats 一致）。
+- [ ] 指标上报间隔（当前默认 5 秒，`REPORT_INTERVAL` 可调）。
+- [ ] 本机已有 MySQL 8.4 服务（MySQL84，占 3306）。当前方案：compose 的 MySQL 映射到宿主 3307，系统只用 compose 里的 MySQL。是否改用本机 MySQL？
+- [ ] 镜像拉取是否需要国内镜像加速（Dockerfile 预留了 `APK_MIRROR`、`PIP_INDEX_URL` 构建参数）。12/16 实测直连 Docker Hub 可用，但偶发 EOF。

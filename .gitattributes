@@ -1,0 +1,5 @@
+# 容器内执行的脚本必须用 LF，否则 /bin/sh 报 "not found" 或 "\r: command not found"
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.py text eol=lf
