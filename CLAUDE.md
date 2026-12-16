@@ -100,6 +100,10 @@ docker-compose.yml
 - 初始账号：用户表为空时自动创建 admin（管理员）、viewer（只读），密码取 `ADMIN_PASSWORD` / `VIEWER_PASSWORD`。
 - 增加"用户管理"页（仅管理员）：增删用户、改角色、启用/禁用、重置密码。
 - 审计范围：登录（成功/失败）+ 所有写操作；查询类接口不记录。审计操作类型命名为 `对象.动作`，如 `user.create`、后续 `container.restart`、`alert_rule.update`。
+- 只读用户可查看所有页面（含审计日志），不能做任何操作；用户管理页仅管理员。
+- 构建与拉镜像默认走国内源：apk/pip 用阿里云、npm 用 npmmirror；模拟主机内层 Docker 用
+  `REGISTRY_MIRRORS`（dockerproxy.net → docker.1ms.run → docker.m.daocloud.io，全失败回退 Docker Hub）。
+  均可在 `.env` 覆盖。Docker Desktop 本身拉基础镜像未改（属本机全局设置，基础镜像已缓存）。
 
 ## 权限约定
 
@@ -109,5 +113,5 @@ docker-compose.yml
 
 ## 待确认事项（需用户拍板）
 
-- [ ] 只读用户能否查看审计日志页？当前实现：可以（"只读"= 可看所有页面，不能做任何操作）；用户管理页仅管理员。
-- [ ] 镜像拉取是否需要国内镜像加速（Dockerfile 预留了 `APK_MIRROR`、`PIP_INDEX_URL` 构建参数）。12/16 实测直连 Docker Hub 可用，但偶发 EOF。
+- [ ] 主机 1 的 WSL2 Ubuntu：用户稍后自行安装（需设置 Linux 用户名密码），装好后再做 host 模式 Agent。
+- [ ] 正式演示/答辩部署前，在 `.env` 改掉默认密码和 `JWT_SECRET`、`AGENT_TOKEN`。
