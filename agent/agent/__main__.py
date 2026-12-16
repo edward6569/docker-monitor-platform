@@ -1,12 +1,13 @@
 """Agent 入口：python -m agent
 
-当前阶段（12/16）：定时采集并以 JSON 行打印到标准输出，用于验证 sim-host。
-WebSocket 上报、断线重连、指令执行在后续阶段实现。
+设置了 SERVER_URL 时通过 WebSocket 上报服务端；未设置时只把指标以 JSON 行打印到标准输出（调试用）。
 """
+import asyncio
 import json
 import logging
 import time
 
+from .client import AgentClient
 from .collectors import create_collector
 from .config import load_config
 from .containers import ContainerCollector
@@ -18,8 +19,6 @@ log = logging.getLogger("agent")
 def main():
     cfg = load_config()
     log.info("Agent 启动：主机=%s 模式=%s 间隔=%ss", cfg.host_name, cfg.mode, cfg.interval)
-    if cfg.server_url:
-        log.warning("WebSocket 上报尚未实现，仅本地打印指标（SERVER_URL=%s）", cfg.server_url)
 
     collector = create_collector(cfg)
     try:
@@ -28,18 +27,29 @@ def main():
         log.error("连接 Docker 失败，容器信息不可用：%s", e)
         containers = None
 
-    while True:
-        started = time.monotonic()
+    def build_payload() -> dict:
+        """采集一次：主机级指标 + 容器列表。"""
         payload = {"host": cfg.host_name, "ts": int(time.time()), "metrics": collector.collect()}
         if containers:
             try:
                 payload["containers"] = containers.collect()
             except Exception as e:
                 log.error("采集容器信息失败：%s", e)
-        print(json.dumps(payload, ensure_ascii=False), flush=True)
-        # 扣除采集耗时，尽量保持固定间隔
+        return payload
+
+    if cfg.server_url:
+        asyncio.run(AgentClient(cfg, build_payload).run_forever())
+        return
+
+    # 调试模式：本地打印
+    while True:
+        started = time.monotonic()
+        print(json.dumps(build_payload(), ensure_ascii=False), flush=True)
         time.sleep(max(0.0, cfg.interval - (time.monotonic() - started)))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        log.info("Agent 退出")
