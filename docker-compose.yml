@@ -18,6 +18,7 @@ x-sim-host: &sim-host
 services:
   mysql:
     image: mysql:8.0
+    restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
       MYSQL_DATABASE: monitor
@@ -35,6 +36,7 @@ services:
       retries: 20
 
   backend:
+    restart: unless-stopped
     build:
       context: ./backend
       args:
@@ -53,6 +55,7 @@ services:
       - "8000:8000"         # WSL2 里的主机 1 Agent 通过它接入
 
   web:
+    restart: unless-stopped
     build:
       context: ./frontend
       args:
