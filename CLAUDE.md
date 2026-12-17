@@ -78,7 +78,7 @@ docker-compose.yml
 | 12/16 | git/目录/README/CLAUDE.md；sim-host 镜像及两项验证；FastAPI、Vue 骨架可启动 | ✅ 完成（两项验证通过，5 个服务全栈联调通过） |
 | 12/17 | Agent WebSocket 上报 + 后端接入入库 + 在线/离线判定 | ✅ 12/16 下午提前完成并验证 |
 | 12/18 | JWT 登录、管理员/只读角色、审计日志（+ 用户管理页） | ✅ 12/16 提前完成并验证（verify-auth.py 35/35） |
-| 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | |
+| 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | ✅ 12/17 提前完成并验证（verify-live.py 15/15 + 浏览器实测） |
 | 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | |
 | 12/22 | 告警规则与告警记录 | |
 | 12/23 | 定时清理 7 天前数据；主机 1（WSL2 Ubuntu host 模式 Agent） | 主机 1 ✅ 12/16 提前接入（`scripts/install-agent-wsl.sh`），按需启停 |
@@ -115,9 +115,13 @@ docker-compose.yml
 
 - 所有 `/api/*`（除登录、健康检查）需登录；写操作接口一律加 `require_admin`。
 - 新增写操作接口时必须调用 `write_audit`，并在前端 `utils/format.js` 的 `ACTION_LABELS` 加中文名。
-- 回归验证：`python scripts/verify-auth.py`、`./scripts/verify-sim-host.ps1`。
+- 回归验证：`python scripts/verify-auth.py`、`./scripts/verify-sim-host.ps1`、
+  `backend/.venv/Scripts/python scripts/verify-live.py`（实时推送与历史降采样；在本工具环境里 Python 调不动 docker，需加 `--skip-docker`，上下线推送另行手动验证）。
+- 浏览器实时推送：`/ws/live?token=<JWT>`，消息 `metrics` / `host_status`；新增需推送的事件统一经 `services/live_hub.live.broadcast()`。
 - 压测：Ubuntu 26.04 的 stress-ng 须加 `--cpu-method int64`（默认方法用 AVX-512，本机 CPU 不支持会 SIGILL）。
 
 ## 待确认事项（需用户拍板）
 
+- [ ] 主机总览/详情的展示口径（12/17 先按此实现）：卡片颜色阈值 <70% 绿、70–90% 黄、≥90% 红；实时窗口 10 分钟；
+  历史档位 1 小时 / 6 小时 / 24 小时 / 7 天，最多 800 点，超出按时间分桶取平均（1 小时为原始数据）。
 - [ ] 正式演示/答辩部署前，在 `.env` 改掉默认密码和 `JWT_SECRET`、`AGENT_TOKEN`。
