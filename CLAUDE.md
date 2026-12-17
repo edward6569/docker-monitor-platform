@@ -79,7 +79,7 @@ docker-compose.yml
 | 12/17 | Agent WebSocket 上报 + 后端接入入库 + 在线/离线判定 | ✅ 12/16 下午提前完成并验证 |
 | 12/18 | JWT 登录、管理员/只读角色、审计日志（+ 用户管理页） | ✅ 12/16 提前完成并验证（verify-auth.py 35/35） |
 | 12/19–20 | 前端主机总览、主机详情（实时/历史曲线）、浏览器 WebSocket 实时推送 | ✅ 12/17 提前完成并验证（verify-live.py 15/15 + 浏览器实测） |
-| 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | |
+| 12/21 | 容器启停重启、查看日志（指令下发与结果回传） | ✅ 12/17 提前完成并验证（verify-containers.py 29/29 + 浏览器实测） |
 | 12/22 | 告警规则与告警记录 | |
 | 12/23 | 定时清理 7 天前数据；主机 1（WSL2 Ubuntu host 模式 Agent） | 主机 1 ✅ 12/16 提前接入（`scripts/install-agent-wsl.sh`），按需启停 |
 | 12/24–25 | 联调测试 | |
@@ -117,6 +117,11 @@ docker-compose.yml
 - 新增写操作接口时必须调用 `write_audit`，并在前端 `utils/format.js` 的 `ACTION_LABELS` 加中文名。
 - 回归验证：`python scripts/verify-auth.py`、`./scripts/verify-sim-host.ps1`、
   `backend/.venv/Scripts/python scripts/verify-live.py`（实时推送与历史降采样；在本工具环境里 Python 调不动 docker，需加 `--skip-docker`，上下线推送另行手动验证）。
+- 容器指令：服务端 `hub.call()` 下发 `{"type":"command","id",action,container}`，Agent 回 `command_result`（同 id）。
+  白名单两道：后端路由只接受 start/stop/restart（日志单独接口），Agent `commands.py` 再校验动作和容器标识；
+  不存在执行 shell / docker exec 的代码路径。操作超时 30 秒、日志 15 秒；离线 409、超时 504。
+  只读用户可查看日志（属查询，不写审计）；启停重启仅管理员，成功失败都写审计 `container.*`。
+- 回归验证另有：`python scripts/verify-containers.py`（会重启/停启测试容器，结束时恢复运行）。
 - 浏览器实时推送：`/ws/live?token=<JWT>`，消息 `metrics` / `host_status`；新增需推送的事件统一经 `services/live_hub.live.broadcast()`。
 - 压测：Ubuntu 26.04 的 stress-ng 须加 `--cpu-method int64`（默认方法用 AVX-512，本机 CPU 不支持会 SIGILL）。
 
