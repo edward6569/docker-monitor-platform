@@ -6,7 +6,7 @@ from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from fastapi import FastAPI
 from starlette.concurrency import run_in_threadpool
 
-from app.api import agent_ws, audit, auth, health, hosts, live_ws, users
+from app.api import agent_ws, audit, auth, containers, health, hosts, live_ws, users
 from app.core.config import settings
 from app.db.init_db import init_db, seed_users
 from app.services import host_service
@@ -47,5 +47,6 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(audit.router)
 app.include_router(hosts.router)
+app.include_router(containers.router)
 app.include_router(agent_ws.router)
 app.include_router(live_ws.router)

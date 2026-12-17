@@ -56,6 +56,8 @@ async def agent_ws(ws: WebSocket):
                     "metrics": msg.get("metrics") or {},
                     "containers": msg.get("containers"),
                 })
+            elif msg.get("type") == "command_result":
+                hub.resolve(host_id, msg)
     except WebSocketDisconnect:
         pass
     except Exception:
