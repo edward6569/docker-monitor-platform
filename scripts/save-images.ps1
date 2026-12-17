@@ -1,4 +1,4 @@
-# 生成测试镜像离线包到仓库 images/ 目录（模拟主机挂载为 /images，主机 1 从 /mnt/d/... 读取）
+﻿# 生成测试镜像离线包到仓库 images/ 目录（模拟主机挂载为 /images，主机 1 从 /mnt/d/... 读取）
 #   用法：在仓库根目录 .\scripts\save-images.ps1 [-Force]
 #   前提：docker compose up -d 已运行（借用 host-2 内层 Docker 导出，它本来就有这些镜像）
 #   -Force：已有离线包也重新导出（例如想更新到新版镜像时，先在 host-2 里 docker pull）

@@ -1,4 +1,4 @@
-# 主机 1（WSL2 Ubuntu）按需启停
+﻿# 主机 1（WSL2 Ubuntu）按需启停
 #   .\scripts\host1.ps1 start   后台启动 Ubuntu 并保持运行，Agent 随 systemd 自动接入
 #   .\scripts\host1.ps1 stop    关闭 Ubuntu（Agent 离线，释放内存），不影响 Docker Desktop 里的其他服务
 #   .\scripts\host1.ps1 status  查看 Ubuntu 和 Agent 状态

@@ -1,4 +1,4 @@
-# 验证模拟主机：
+﻿# 验证模拟主机：
 #   ① host-2、host-3 各自能看到自己的 nginx 和 redis
 #   ② 只在 host-2 跑 stress-ng 时，cgroup 算出的 CPU 使用率只有 host-2 上涨
 # 用法：在仓库根目录执行 ./scripts/verify-sim-host.ps1（需先 docker compose up -d host-2 host-3）
