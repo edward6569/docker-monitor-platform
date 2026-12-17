@@ -25,5 +25,6 @@ export const auditApi = {
 export const hostApi = {
   list: () => request.get('/hosts'),
   get: (id) => request.get(`/hosts/${id}`),
-  metrics: (id, minutes) => request.get(`/hosts/${id}/metrics`, { params: { minutes } }),
+  // points：最多返回的点数，数据更多时后端按时间分桶求平均
+  metrics: (id, minutes, points = 800) => request.get(`/hosts/${id}/metrics`, { params: { minutes, points } }),
 }
