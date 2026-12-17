@@ -8,7 +8,9 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.config import settings
 from app.services import host_service
+from app.core.timeutil import from_unix, iso, utcnow
 from app.services.agent_hub import hub
+from app.services.live_hub import live
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -36,6 +38,8 @@ async def agent_ws(ws: WebSocket):
     await hub.connect(host_id, ws)
     await ws.send_json({"type": "hello_ack", "host_id": host_id})
     log.info("Agent 已接入：%s（ID=%s，来源=%s）", hello["host"], host_id, peer)
+    name = hello["host"]
+    await live.broadcast({"type": "host_status", "host_id": host_id, "host": name, "online": True, "last_seen": iso(utcnow())})
 
     # 2. 循环接收上报
     try:
@@ -43,6 +47,15 @@ async def agent_ws(ws: WebSocket):
             msg = await ws.receive_json()
             if msg.get("type") == "metrics":
                 await run_in_threadpool(host_service.save_metrics, host_id, msg)
+                # 入库成功后立即推送给浏览器（不再经过数据库查询）
+                await live.broadcast({
+                    "type": "metrics",
+                    "host_id": host_id,
+                    "host": name,
+                    "ts": iso(from_unix(msg["ts"])) if msg.get("ts") else iso(utcnow()),
+                    "metrics": msg.get("metrics") or {},
+                    "containers": msg.get("containers"),
+                })
     except WebSocketDisconnect:
         pass
     except Exception:
@@ -52,3 +65,4 @@ async def agent_ws(ws: WebSocket):
         if hub.disconnect(host_id, ws):
             await run_in_threadpool(host_service.mark_offline, host_id)
             log.info("Agent 已断开：%s，标记离线", hello["host"])
+            await live.broadcast({"type": "host_status", "host_id": host_id, "host": hello["host"], "online": False, "last_seen": None})

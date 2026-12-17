@@ -61,12 +61,15 @@ def mark_all_offline():
         db.commit()
 
 
-def check_offline():
-    """定时任务：超过 offline_after_seconds 未上报的主机判定离线（兜底处理半开连接、Agent 卡死等情况）。"""
+def check_offline() -> list[tuple[int, str]]:
+    """定时任务：超过 offline_after_seconds 未上报的主机判定离线（兜底处理半开连接、Agent 卡死等情况）。
+    返回本次被判定离线的 (主机 ID, 主机名)，供调用方推送给浏览器。"""
     deadline = utcnow() - timedelta(seconds=settings.offline_after_seconds)
     with SessionLocal() as db:
-        names = db.scalars(select(Host.name).where(Host.online.is_(True), Host.last_seen < deadline)).all()
-        if names:
-            db.execute(update(Host).where(Host.online.is_(True), Host.last_seen < deadline).values(online=False))
+        rows = db.execute(select(Host.id, Host.name).where(Host.online.is_(True), Host.last_seen < deadline)).all()
+        if rows:
+            ids = [r.id for r in rows]
+            db.execute(update(Host).where(Host.id.in_(ids)).values(online=False))
             db.commit()
-            log.warning("主机超时未上报，判定离线：%s", ", ".join(names))
+            log.warning("主机超时未上报，判定离线：%s", ", ".join(r.name for r in rows))
+        return [(r.id, r.name) for r in rows]
