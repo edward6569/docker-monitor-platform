@@ -4,7 +4,8 @@
   Agent → 服务端  {"type": "hello", "token", "host", "mode", "os"}        连接后第一帧，校验令牌
   服务端 → Agent  {"type": "hello_ack", "host_id"}                        握手成功
   Agent → 服务端  {"type": "metrics", "host", "ts", "metrics", "containers"} 每 REPORT_INTERVAL 秒一次
-  服务端 → Agent  {"type": "command", ...}                                容器操作指令（12/21 实现）
+  服务端 → Agent  {"type": "command", "id", "action", "container", ...}    容器操作指令（白名单见 commands.py）
+  Agent → 服务端  {"type": "command_result", "id", "ok", ...}              指令执行结果，id 与指令对应
 令牌错误时服务端以关闭码 4401 断开连接。
 """
 import asyncio
@@ -23,10 +24,16 @@ RECONNECT_MAX = 30
 
 
 class AgentClient:
-    def __init__(self, cfg, build_payload):
+    def __init__(self, cfg, build_payload, execute=None):
         self.cfg = cfg
         # build_payload：同步函数，返回一次采集结果（含主机指标和容器列表）
         self.build_payload = build_payload
+        # execute：同步函数，执行一条指令并返回结果字典（见 commands.CommandExecutor.execute）
+        self.execute = execute
+        # 容器操作完成后置位，让上报循环立即上报一次，页面上的容器状态不用等到下一个 5 秒周期
+        self._report_now = asyncio.Event()
+        # 容器操作完成计数：采集期间若有操作完成，这次采集到的容器状态可能是操作前的旧状态，需要丢弃重采
+        self._cmd_done_seq = 0
 
     def _hello(self) -> dict:
         return {
@@ -68,18 +75,46 @@ class AgentClient:
     async def _report_loop(self, ws):
         while True:
             started = time.monotonic()
+            # 先清除"立即上报"标记再采集：采集期间完成的操作会重新置位，保证下一轮能反映最新状态
+            self._report_now.clear()
+            seq = self._cmd_done_seq
             # 采集会阻塞（容器 stats 约 1~2 秒），放到线程里执行，不阻塞心跳
             payload = await asyncio.to_thread(self.build_payload)
+            if seq != self._cmd_done_seq:
+                # 12/17 踩坑：采集开始后才完成的启停操作，会被这份旧快照覆盖，页面上状态短暂"跳回去"
+                log.info("采集期间有容器操作完成，丢弃这次可能过时的采集，立即重采")
+                continue
             payload["type"] = "metrics"
             await ws.send(json.dumps(payload, ensure_ascii=False))
-            await asyncio.sleep(max(0.0, self.cfg.interval - (time.monotonic() - started)))
+            try:
+                await asyncio.wait_for(self._report_now.wait(), timeout=max(0.0, self.cfg.interval - (time.monotonic() - started)))
+            except asyncio.TimeoutError:
+                pass
 
     async def _recv_loop(self, ws):
+        tasks = set()
         async for raw in ws:
             msg = json.loads(raw)
             if msg.get("type") == "command":
-                # 指令执行（启停重启容器、取日志）按排期 12/21 实现
-                log.info("收到指令（暂未实现）：%s", msg)
+                # 每条指令单独一个任务：停止容器可能要等 10 秒，不能阻塞后续指令和日志查询
+                t = asyncio.create_task(self._handle_command(ws, msg))
+                tasks.add(t)
+                t.add_done_callback(tasks.discard)
+
+    async def _handle_command(self, ws, msg: dict):
+        log.info("收到指令：%s %s", msg.get("action"), msg.get("container"))
+        if self.execute is None:
+            result = {"ok": False, "code": "unsupported", "error": "Agent 未启用指令执行"}
+        else:
+            # Docker SDK 是同步阻塞调用，放到线程里执行
+            result = await asyncio.to_thread(self.execute, msg)
+        try:
+            await ws.send(json.dumps({"type": "command_result", "id": msg.get("id"), **result}, ensure_ascii=False))
+        except Exception as e:  # 回传时连接已断开：服务端那边会因断线而结束等待
+            log.warning("指令结果回传失败：%s", e)
+        if result.get("ok") and msg.get("action") in ("start", "stop", "restart"):
+            self._cmd_done_seq += 1
+            self._report_now.set()
 
 
 def _describe(e: Exception) -> str:

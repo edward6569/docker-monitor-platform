@@ -9,6 +9,7 @@ import time
 
 from .client import AgentClient
 from .collectors import create_collector
+from .commands import CommandExecutor
 from .config import load_config
 from .containers import ContainerCollector
 
@@ -38,7 +39,8 @@ def main():
         return payload
 
     if cfg.server_url:
-        asyncio.run(AgentClient(cfg, build_payload).run_forever())
+        executor = CommandExecutor(containers.client if containers else None)
+        asyncio.run(AgentClient(cfg, build_payload, executor.execute).run_forever())
         return
 
     # 调试模式：本地打印
