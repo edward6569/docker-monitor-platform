@@ -61,7 +61,9 @@
         <template #default="{ row }">{{ formatBytes(row.mem_used) }}</template>
       </el-table-column>
     </el-table>
-    <div class="note">容器的启动、停止、重启和日志查看在"容器管理"页（开发中）。</div>
+    <div class="note">启动、停止、重启和查看日志请到
+      <router-link :to="{ path: '/containers', query: { host: hostId } }">容器管理</router-link>（已筛选为本主机）。
+    </div>
   </div>
 </template>
 

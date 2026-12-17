@@ -28,3 +28,10 @@ export const hostApi = {
   // points：最多返回的点数，数据更多时后端按时间分桶求平均
   metrics: (id, minutes, points = 800) => request.get(`/hosts/${id}/metrics`, { params: { minutes, points } }),
 }
+
+// 容器：操作经服务端下发给 Agent 执行，停止/重启最多要等十几秒，单独放宽超时
+export const containerApi = {
+  list: () => request.get('/containers'),
+  action: (hostId, cid, action) => request.post(`/hosts/${hostId}/containers/${cid}/${action}`, null, { timeout: 40000 }),
+  logs: (hostId, cid, tail) => request.get(`/hosts/${hostId}/containers/${cid}/logs`, { params: { tail }, timeout: 20000 }),
+}

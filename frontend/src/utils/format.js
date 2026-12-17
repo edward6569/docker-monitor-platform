@@ -14,6 +14,9 @@ export const ACTION_LABELS = {
   'user.update': '修改用户',
   'user.reset_password': '重置密码',
   'user.delete': '删除用户',
+  'container.start': '启动容器',
+  'container.stop': '停止容器',
+  'container.restart': '重启容器',
 }
 
 export const ROLE_LABELS = { admin: '管理员', viewer: '只读' }
